@@ -77,8 +77,8 @@
         </div>
         <div>
           <span>Main outcome</span>
-          <strong>0 IFR</strong>
-          <p>Residual infeasible-sortie rate is zero across the main M/L comparison.</p>
+          <strong>ResM %</strong>
+          <p>Mean reserve-margin percentage replaces the all-zero main-table IFR column.</p>
         </div>
       </section>
 
@@ -110,209 +110,324 @@
       <section class="section" id="model">
         <div class="section-heading">
           <p>Mathematical model</p>
-          <h2>Modular formulation for q95-feasible risk-value vehicle-UAV scheduling</h2>
+          <h2>Complete stop-batch vehicle-UAV formulation under q95 energy uncertainty</h2>
         </div>
 
         <div class="model-story">
           <p>
-            The model follows the tutorial style of first identifying the physical system, then defining notation, feasible operating region and the final scheduling objective. The formulation is organized around five coupled decisions that a teacher can inspect independently: where the vehicle stops, which UAV sorties are feasible, which tower is served by which sortie, when the vehicle and UAVs move, and how high-risk towers are prioritized.
+            The presentation model is organized as a complete formulation rather than a core-constraint summary. It follows the order used in the manuscript source: operational network, same-stop sortie patterns, uncertainty-aware energy screening, risk-value objective, full synchronized stop-batch MILP, diagnostic slack and default parameter settings.
           </p>
         </div>
 
-        <div class="module-strip">
-          <article>
-            <span>Module 1</span>
-            <h3>Corridor network</h3>
-            <p>
-              Ground movement is \(G^g=(\mathcal{N},\mathcal{A}^g)\), where \(\mathcal{N}=\{0\}\cup\mathcal{S}\cup\{n+1\}\). Tower assets form \(G^\mathfrak{t}=(\mathcal{T},\mathcal{A}^\mathfrak{t})\).
-            </p>
-          </article>
-          <article>
-            <span>Module 2</span>
-            <h3>Same-stop sortie set</h3>
-            <p>
-              Each candidate pattern \(k=(i_1,\ldots,i_{m_k})\) departs from stop \(s\), inspects a bounded tower sequence and returns to the same stop.
-            </p>
-          </article>
-          <article>
-            <span>Module 3</span>
-            <h3>q95 energy screen</h3>
-            <p>
-              A physics-informed residual surrogate gives \(Q_{sdk}=\mu_{sdk}+z_\epsilon\sigma_{sdk}\). A sortie is retained only if \(Q_{sdk}\le B_d(1-\rho)\).
-            </p>
-          </article>
-          <article>
-            <span>Module 4</span>
-            <h3>Risk-value priority</h3>
-            <p>
-              Tower priority \(\psi_i\) is built from risk, asset value and their interaction. RWCT uses the completion time of each tower \(C_i\).
-            </p>
-          </article>
-          <article>
-            <span>Module 5</span>
-            <h3>Stop-batch synchronization</h3>
-            <p>
-              The vehicle cannot leave a stop before all launched sorties return. Several UAVs can work in parallel, but one UAV cannot fly overlapping sorties.
-            </p>
-          </article>
+        <div class="model-toc">
+          <a href="#model-network">1. Network and sortie set</a>
+          <a href="#model-energy">2. Energy uncertainty</a>
+          <a href="#model-objective">3. Priority and objective</a>
+          <a href="#model-variables">4. Variables and quantities</a>
+          <a href="#model-constraints">5. Complete MILP constraints</a>
+          <a href="#model-parameters">6. Default settings</a>
         </div>
 
-        <div class="formula-band">
-          <div>
-            <b>Service graph</b>
-            <span>\(\mathcal{G}_K=(\mathcal{S},\{\mathcal{K}_s\},\mathcal{F};Q_{sdk},\tau_{sdk},d^a_{sk},m_{sdk})\)</span>
-          </div>
-          <div>
-            <b>Energy margin</b>
-            <span>\(m_{sdk}=[B_d(1-\rho)-Q_{sdk}]/B_d\)</span>
-          </div>
-          <div>
-            <b>Feasible service set</b>
-            <span>\(\mathcal{F}=\{(v,s,d,k):a_{sdk}=1\}\)</span>
-          </div>
-        </div>
-
-        <h3 class="subheading">Notation map</h3>
-        <div class="table-wrap notation-table">
-          <table>
-            <thead>
-              <tr>
-                <th>Group</th>
-                <th>Symbol</th>
-                <th>Meaning</th>
-                <th>Primary use</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr><td>Set</td><td>\(\mathcal{T}\)</td><td>Transmission towers requiring inspection</td><td>Coverage and priority</td></tr>
-              <tr><td>Set</td><td>\(\mathcal{S}\)</td><td>Candidate road-access stops</td><td>Vehicle route and UAV launch</td></tr>
-              <tr><td>Set</td><td>\(\mathcal{N}\)</td><td>Ground nodes \(\{0\}\cup\mathcal{S}\cup\{n+1\}\)</td><td>Ground support graph</td></tr>
-              <tr><td>Set</td><td>\(\mathcal{A}^g\)</td><td>Directed road arcs</td><td>Vehicle travel time and distance</td></tr>
-              <tr><td>Set</td><td>\(\mathcal{V},\mathcal{D}_v\)</td><td>Support vehicles and UAVs carried by vehicle \(v\)</td><td>Resource assignment</td></tr>
-              <tr><td>Pattern</td><td>\(\mathcal{K}_s,k,\mathcal{T}_k,\delta_{ik}\)</td><td>Same-stop tower sequence, included towers and membership</td><td>Sortie enumeration</td></tr>
-              <tr><td>Geometry</td><td>\(p_i,p_s,l^g_{ab},t^g_{ab}\)</td><td>Tower and stop coordinates, road distance and travel time</td><td>Routing and timing</td></tr>
-              <tr><td>Tower attribute</td><td>\(h_i,pay_i,r_i,\nu_i,g_i\)</td><td>Service time, payload proxy, risk, value and corridor segment</td><td>Energy and priority</td></tr>
-              <tr><td>Energy</td><td>\(\omega=(u^w,\theta^w,\vartheta,\eta^w)\)</td><td>Wind speed, wind direction, temperature and uncertainty level</td><td>Energy prediction</td></tr>
-              <tr><td>Energy</td><td>\(B_d,\rho,z_\epsilon\)</td><td>Battery capacity, reserve ratio and one-sided quantile coefficient</td><td>q95 screening</td></tr>
-              <tr><td>Energy</td><td>\(E^{phy}_{sdk},\mu_{sdk},\sigma_{sdk},Q_{sdk}\)</td><td>Physical energy, predicted mean, uncertainty and upper-quantile energy</td><td>Probabilistic feasibility</td></tr>
-              <tr><td>Decision</td><td>\(x^v_{ab},z^v_s,g_v,u^v_s\)</td><td>Vehicle arc use, stop visit, vehicle use and route order</td><td>Ground vehicle route</td></tr>
-              <tr><td>Decision</td><td>\(y^v_{sdk},q^v_{sdkk'}\)</td><td>Sortie assignment and same-UAV order</td><td>Stop-batch service</td></tr>
-              <tr><td>Timing</td><td>\(A^v_a,D^v_a,L^v_{sdk},R^v_{sdk},S_i,C_i,C_{\max}\)</td><td>Arrival, departure, launch, recovery, tower start, completion and mission makespan</td><td>Synchronization</td></tr>
-              <tr><td>Objective</td><td>\(\lambda_R,\lambda_C,\lambda_G,\lambda_E\)</td><td>Weights for RWCT, makespan, ground time and q95 energy</td><td>Scalar objective</td></tr>
-              <tr><td>Metric</td><td>RWCT, TopCov, FeasTopCov, IFR</td><td>Priority completion, early top-risk coverage, q95-feasible top coverage and infeasible-sortie rate</td><td>Evaluation</td></tr>
-            </tbody>
-          </table>
-        </div>
-
-        <h3 class="subheading">Feasible operating region</h3>
-        <div class="constraint-list">
-          <article>
-            <h3>Coverage and assignment</h3>
-            <div class="equation-box">
-              \[
-              \sum_{v\in\mathcal{V}}\sum_{s\in\mathcal{S}}\sum_{d\in\mathcal{D}_v}\sum_{k\in\mathcal{K}_s}\delta_{ik}y^v_{sdk}=1,\quad \forall i\in\mathcal{T}
-              \]
-              \[
-              y^v_{sdk}\le z^v_s,\quad y^v_{sdk}\le a_{sdk}
-              \]
-            </div>
-            <p>Each tower is inspected exactly once. A UAV sortie can be assigned only if its stop is visited and the sortie has passed q95 energy screening.</p>
-          </article>
-          <article>
-            <h3>Vehicle routing</h3>
-            <div class="equation-box">
-              \[
-              \sum_{s\in\mathcal{S}}x^v_{0s}=g_v,\quad
-              \sum_{s\in\mathcal{S}}x^v_{s,n+1}=g_v
-              \]
-              \[
-              \sum_{a\ne s}x^v_{as}=z^v_s,\quad
-              \sum_{b\ne s}x^v_{sb}=z^v_s
-              \]
-            </div>
-            <p>Used vehicles leave the depot and return to the terminal depot. Route flow is tied to the selected candidate stops.</p>
-          </article>
-          <article>
-            <h3>Subtour elimination</h3>
-            <div class="equation-box">
-              \[
-              0\le u^v_s\le |\mathcal{S}|z^v_s
-              \]
-              \[
-              u^v_s-u^v_r+|\mathcal{S}|x^v_{sr}\le |\mathcal{S}|-1,\quad s\ne r
-              \]
-            </div>
-            <p>MTZ order variables remove disconnected cycles among selected stops and preserve a valid ground support route.</p>
-          </article>
-          <article>
-            <h3>Vehicle time propagation</h3>
-            <div class="equation-box">
-              \[
-              A^v_0=D^v_0=0,\quad D^v_s\ge A^v_s
-              \]
-              \[
-              A^v_b\ge D^v_a+t^g_{ab}-M(1-x^v_{ab})
-              \]
-            </div>
-            <p>Arrival and departure times propagate along selected road arcs. Departure at a stop cannot occur before vehicle arrival.</p>
-          </article>
-          <article>
-            <h3>UAV launch, recovery and synchronization</h3>
-            <div class="equation-box">
-              \[
-              L^v_{sdk}\ge A^v_s-M(1-y^v_{sdk})
-              \]
-              \[
-              R^v_{sdk}\ge L^v_{sdk}+\tau_{sdk}-M(1-y^v_{sdk})
-              \]
-              \[
-              D^v_s\ge R^v_{sdk}-M(1-y^v_{sdk})
-              \]
-            </div>
-            <p>A selected sortie can launch only after the vehicle reaches the stop. The vehicle waits until each launched sortie returns.</p>
-          </article>
-          <article>
-            <h3>Tower service time and sortie order</h3>
-            <div class="equation-box">
-              \[
-              S_i\ge L^v_{sdk}+\gamma_{ikd}-M(1-y^v_{sdk})-M(1-\delta_{ik})
-              \]
-              \[
-              C_i\ge L^v_{sdk}+\chi_{ikd}-M(1-y^v_{sdk})-M(1-\delta_{ik})
-              \]
-              \[
-              L^v_{sdk'}\ge R^v_{sdk}-M(1-q^v_{sdkk'})
-              \]
-            </div>
-            <p>Tower start and completion times are induced by the selected within-sortie order. Same-UAV sequential sorties cannot overlap.</p>
-          </article>
-          <article>
-            <h3>Mission completion and diagnostic slack</h3>
-            <div class="equation-box">
-              \[
-              C_{\max}\ge C_i,\quad C_{\max}\ge A^v_{n+1}
-              \]
-              \[
-              \sum_{v,s,d,k}\delta_{ik}y^v_{sdk}+\mathbb{I}_{m_i}=1
-              \]
-            </div>
-            <p>The reported mission time covers all tower services and vehicle return. A diagnostic missed-service variable is used only for severe infeasibility analysis.</p>
-          </article>
-        </div>
-
-        <div class="objective-panel">
-          <h3>Total optimization objective</h3>
-          <p>The final scalar objective combines priority service, mission duration, vehicle movement and q95 energy consumption.</p>
-          <div class="equation-box objective-equation">
+        <article class="model-block" id="model-network">
+          <h3>1. Operational network and same-stop sortie patterns</h3>
+          <p>The ground vehicle moves on a directed support graph. Candidate stops are the only places where UAVs can launch and recover.</p>
+          <div class="equation-box equation-stack">
             \[
-            \min F(x)=
-            \lambda_R\frac{\sum_{i\in\mathcal{T}}\psi_i C_i}{R_0}
-            +\lambda_C\frac{C_{\max}}{C_0}
-            +\lambda_G\frac{\sum_{v\in\mathcal{V}}\sum_{(a,b)\in\mathcal{A}^g}t^g_{ab}x^v_{ab}}{G_0}
-            +\lambda_E\frac{\sum_{v,s,d,k}Q_{sdk}y^v_{sdk}}{E_0}
+            G^g=(\mathcal{N},\mathcal{A}^g),\quad
+            \mathcal{A}^g\subseteq\mathcal{N}\times\mathcal{N}
+            \]
+            \[
+            \mathcal{N}=\{0\}\cup\mathcal{S}\cup\{n+1\}
+            \]
+            \[
+            \xi_i=(p_i,r_i),\quad
+            G^{\mathfrak t}=(\mathcal{T},\mathcal{A}^{\mathfrak t}),\quad
+            \mathcal{A}^{\mathfrak t}\subseteq\mathcal{T}\times\mathcal{T}
             \]
           </div>
-        </div>
+          <p>For stop \(s\), \(\mathcal{K}_s\) denotes candidate same-stop sortie patterns. Pattern \(k=(i_1,\ldots,i_{m_k})\) departs from \(s\), inspects an ordered tower sequence and returns to \(s\).</p>
+          <div class="equation-box equation-stack">
+            \[
+            \delta_{ik}=\begin{cases}
+            1, & i\in\mathcal{T}_k,\\
+            0, & \mathrm{otherwise}
+            \end{cases}
+            \]
+            \[
+            d^a_{sk}=\|p_s-p_{i_1}\|_2+
+            \sum_{\ell=1}^{m_k-1}\|p_{i_\ell}-p_{i_{\ell+1}}\|_2+
+            \|p_{i_{m_k}}-p_s\|_2
+            \]
+            \[
+            \tau_{sdk}=\frac{d^a_{sk}}{u^a_d}+\sum_{i\in\mathcal{T}}\delta_{ik}h_i
+            \]
+          </div>
+        </article>
+
+        <article class="model-block" id="model-energy">
+          <h3>2. Energy uncertainty and q95 service graph</h3>
+          <p>The physical energy term combines base energy, flight distance, hover and sensing time, payload, wind alignment and temperature deviation.</p>
+          <div class="equation-box equation-stack">
+            \[
+            H_k=\sum_i\delta_{ik}h_i,\quad P_k=\sum_i\delta_{ik}pay_i
+            \]
+            \[
+            \begin{aligned}
+            E^{phy}_{sdk}=&\ e_0+\kappa_f d^a_{sk}+\kappa_h H_k+\kappa_s H_k+\kappa_p P_k d^a_{sk} \\
+            &+\kappa_w d^a_{sk}u^w\left(1-\zeta_w\cos(\theta^w-\bar\varphi_{sk})\right)
+            +\kappa_\vartheta d^a_{sk}\left[|\vartheta-\vartheta_0|-\Delta_\vartheta\right]_+
+            \end{aligned}
+            \]
+          </div>
+          <p>A residual surrogate maps the physical term and route-weather features to the scheduler-facing mean and uncertainty.</p>
+          <div class="equation-box equation-stack">
+            \[
+            \mu_{sdk}=\min\left\{\overline\kappa E^{phy}_{sdk},
+            \max\left(\underline\kappa E^{phy}_{sdk},\boldsymbol\theta^\top\phi_{sdk}\right)\right\}
+            \]
+            \[
+            \sigma_{sdk}=\max\left\{\sigma_{\min},
+            s_\theta(0.75+1.75\eta^w),
+            \mu_{sdk}(0.025+0.10\eta^w)\right\}
+            \]
+            \[
+            Q_{sdk}=\mu_{sdk}+z_\epsilon\sigma_{sdk}
+            \]
+          </div>
+          <p>The q95 gate constructs the feasible service set used by both the MILP and RV-ALNS.</p>
+          <div class="equation-box equation-stack">
+            \[
+            Q_{sdk}\le B_d(1-\rho)
+            \]
+            \[
+            a_{sdk}=\begin{cases}
+            1, & Q_{sdk}\le B_d(1-\rho),\\
+            0, & \mathrm{otherwise}
+            \end{cases}
+            \]
+            \[
+            \mathcal{F}=\{(v,s,d,k):v\in\mathcal{V},\ s\in\mathcal{S},\ d\in\mathcal{D}_v,\ k\in\mathcal{K}_s,\ a_{sdk}=1\}
+            \]
+            \[
+            \mathcal{G}_K=(\mathcal{S},\{\mathcal{K}_s\}_{s\in\mathcal{S}},\mathcal{F};Q_{sdk},\tau_{sdk},d^a_{sk},m_{sdk}),\quad
+            m_{sdk}=\frac{B_d(1-\rho)-Q_{sdk}}{B_d}
+            \]
+          </div>
+        </article>
+
+        <article class="model-block" id="model-objective">
+          <h3>3. Risk-value priority and total objective</h3>
+          <p>Risk and asset value are normalized before forming the tower priority weight used in construction, optimization and evaluation.</p>
+          <div class="equation-box equation-stack">
+            \[
+            \bar r_i=\frac{r_i-\min_{j\in\mathcal{T}}r_j}{\max_{j\in\mathcal{T}}r_j-\min_{j\in\mathcal{T}}r_j+\varepsilon_r},\quad
+            \bar\nu_i=\frac{\nu_i-\min_{j\in\mathcal{T}}\nu_j}{\max_{j\in\mathcal{T}}\nu_j-\min_{j\in\mathcal{T}}\nu_j+\varepsilon_\nu}
+            \]
+            \[
+            \tilde\psi_i=\alpha_r\bar r_i+\alpha_\nu\bar\nu_i+\alpha_{r\nu}\bar r_i\bar\nu_i,\quad
+            \psi_i=\frac{\tilde\psi_i}{\sum_{j\in\mathcal{T}}\tilde\psi_j+\varepsilon_\psi}
+            \]
+            \[
+            R(x)=\sum_{i\in\mathcal{T}}\psi_i C_i
+            \]
+            \[
+            G(x)=\sum_{v\in\mathcal{V}}\sum_{(a,b)\in\mathcal{A}^g}t^g_{ab}x^v_{ab},\quad
+            E(x)=\sum_{v\in\mathcal{V}}\sum_{s\in\mathcal{S}}\sum_{d\in\mathcal{D}_v}\sum_{k\in\mathcal{K}_s}Q_{sdk}y^v_{sdk}
+            \]
+          </div>
+          <div class="objective-panel compact-objective">
+            <h3>Total optimization objective</h3>
+            <div class="equation-box objective-equation">
+              \[
+              \min F(x)=
+              \lambda_R\frac{R(x)}{R_0}
+              +\lambda_C\frac{C_{\max}}{C_0}
+              +\lambda_G\frac{G(x)}{G_0}
+              +\lambda_E\frac{E(x)}{E_0}
+              \]
+            </div>
+          </div>
+        </article>
+
+        <article class="model-block" id="model-variables">
+          <h3>4. Full notation map for the model shown on this page</h3>
+          <div class="table-wrap notation-table">
+            <table>
+              <thead>
+                <tr>
+                  <th>Group</th>
+                  <th>Symbol</th>
+                  <th>Meaning</th>
+                  <th>Role</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td>Set</td><td>\(\mathcal{T}\), \(\mathcal{S}\), \(\mathcal{N}\)</td><td>Tower set, candidate stops and ground nodes \(\{0\}\cup\mathcal{S}\cup\{n+1\}\)</td><td>Network and routing</td></tr>
+                <tr><td>Set</td><td>\(\mathcal{A}^g\), \(\mathcal{A}^{\mathfrak t}\)</td><td>Ground arcs and tower adjacency arcs</td><td>Vehicle graph and corridor structure</td></tr>
+                <tr><td>Resource</td><td>\(\mathcal{V}\), \(\mathcal{D}_v\)</td><td>Support vehicles and UAVs carried by vehicle \(v\)</td><td>Fleet assignment</td></tr>
+                <tr><td>Pattern</td><td>\(\mathcal{K}_s,k,\mathcal{T}_k,m_k,\delta_{ik}\)</td><td>Same-stop sortie pattern, included tower set, size and membership</td><td>Sortie enumeration</td></tr>
+                <tr><td>Geometry</td><td>\(p_i,p_s,l^g_{ab},t^g_{ab},d^a_{sk},\tau_{sdk}\)</td><td>Coordinates, road distance, road travel time, aerial distance and sortie duration</td><td>Travel and timing</td></tr>
+                <tr><td>Tower attribute</td><td>\(h_i,pay_i,r_i,\nu_i,g_i\)</td><td>Inspection time, payload proxy, risk, value and corridor segment</td><td>Energy and priority</td></tr>
+                <tr><td>Weather and battery</td><td>\(\omega=(u^w,\theta^w,\vartheta,\eta^w),B_d,\rho,z_\epsilon\)</td><td>Weather state, battery capacity, reserve ratio and quantile coefficient</td><td>q95 screening</td></tr>
+                <tr><td>Energy constants</td><td>\(e_0,\kappa_f,\kappa_h,\kappa_s,\kappa_p,\kappa_w,\kappa_\vartheta,\zeta_w\)</td><td>Base, flight, hover, sensing, payload, wind and temperature coefficients</td><td>Physical energy</td></tr>
+                <tr><td>Surrogate</td><td>\(\boldsymbol\theta,s_\theta,\sigma_{\min},\underline\kappa,\overline\kappa\)</td><td>Residual model coefficients, scale, floor and clipping factors</td><td>Uncertainty estimation</td></tr>
+                <tr><td>Energy output</td><td>\(E^{phy}_{sdk},\mu_{sdk},\sigma_{sdk},Q_{sdk},a_{sdk},m_{sdk}\)</td><td>Physical energy, mean, uncertainty, q95 energy, feasibility flag and margin</td><td>Service graph</td></tr>
+                <tr><td>Route decision</td><td>\(x^v_{ab},z^v_s,g_v,u^v_s\)</td><td>Vehicle arc use, stop visit, vehicle activation and MTZ order</td><td>Ground route</td></tr>
+                <tr><td>Assignment decision</td><td>\(y^v_{sdk},q^v_{sdkk'}\)</td><td>Stop-UAV-pattern assignment and same-UAV ordering</td><td>UAV service plan</td></tr>
+                <tr><td>Timing decision</td><td>\(A^v_a,D^v_a,L^v_{sdk},R^v_{sdk},S_i,C_i,C_{\max}\)</td><td>Arrival, departure, launch, recovery, tower start, completion and mission completion</td><td>Synchronization</td></tr>
+                <tr><td>Objective</td><td>\(R(x),G(x),E(x),F(x)\)</td><td>RWCT, ground-travel term, q95 energy term and normalized scalar objective</td><td>Optimization</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </article>
+
+        <article class="model-block" id="model-constraints">
+          <h3>5. Complete synchronized stop-batch MILP constraints</h3>
+          <div class="constraint-list full-constraint-list">
+            <article>
+              <h3>5.1 Coverage and assignment</h3>
+              <div class="equation-box equation-stack">
+                \[
+                \sum_{v\in\mathcal{V}}\sum_{s\in\mathcal{S}}\sum_{d\in\mathcal{D}_v}\sum_{k\in\mathcal{K}_s}\delta_{ik}y^v_{sdk}=1,\quad \forall i\in\mathcal{T}
+                \]
+                \[
+                y^v_{sdk}\le z^v_s,\quad
+                y^v_{sdk}\le a_{sdk},\quad \forall v,s,d,k
+                \]
+                \[
+                \sum_{d\in\mathcal{D}_v}\sum_{k\in\mathcal{K}_s}y^v_{sdk}\ge z^v_s,\quad \forall v,s
+                \]
+                \[
+                \sum_{v\in\mathcal{V}}z^v_s\le 1,\quad \forall s\in\mathcal{S}
+                \]
+              </div>
+              <p>Every tower is served exactly once. Assignments require a visited stop and a q95-feasible sortie pattern. A visited stop must support selected service and cannot be assigned to multiple vehicles.</p>
+            </article>
+            <article>
+              <h3>5.2 Vehicle route and subtour elimination</h3>
+              <div class="equation-box equation-stack">
+                \[
+                \sum_{s\in\mathcal{S}}x^v_{0s}=g_v,\quad
+                \sum_{s\in\mathcal{S}}x^v_{s,n+1}=g_v,\quad \forall v
+                \]
+                \[
+                \sum_{a\in\mathcal{N}\setminus\{s\}}x^v_{as}=z^v_s,\quad
+                \sum_{b\in\mathcal{N}\setminus\{s\}}x^v_{sb}=z^v_s,\quad \forall v,s
+                \]
+                \[
+                \sum_{a\in\mathcal{N}\setminus\{0\}}x^v_{a0}=0,\quad
+                \sum_{b\in\mathcal{N}\setminus\{n+1\}}x^v_{n+1,b}=0,\quad \forall v
+                \]
+                \[
+                0\le u^v_s\le |\mathcal{S}|z^v_s,\quad
+                u^v_s-u^v_r+|\mathcal{S}|x^v_{sr}\le |\mathcal{S}|-1,\quad \forall v,\ s\ne r
+                \]
+              </div>
+              <p>The route leaves the start depot, returns to the terminal depot, conserves flow at selected stops and removes disconnected subtours.</p>
+            </article>
+            <article>
+              <h3>5.3 Vehicle timing</h3>
+              <div class="equation-box equation-stack">
+                \[
+                A^v_0=D^v_0=0,\quad \forall v
+                \]
+                \[
+                0\le A^v_s\le Mz^v_s,\quad
+                0\le D^v_s\le Mz^v_s,\quad
+                D^v_s\ge A^v_s,\quad \forall v,s
+                \]
+                \[
+                A^v_b\ge D^v_a+t^g_{ab}-M(1-x^v_{ab}),\quad \forall v,(a,b)\in\mathcal{A}^g
+                \]
+              </div>
+              <p>Arrival and departure times activate only at visited stops, and road travel propagates time along selected arcs.</p>
+            </article>
+            <article>
+              <h3>5.4 UAV timing and stop-batch synchronization</h3>
+              <div class="equation-box equation-stack">
+                \[
+                L^v_{sdk}\ge A^v_s-M(1-y^v_{sdk}),\quad \forall v,s,d,k
+                \]
+                \[
+                R^v_{sdk}\ge L^v_{sdk}+\tau_{sdk}-M(1-y^v_{sdk}),\quad \forall v,s,d,k
+                \]
+                \[
+                S_i\ge L^v_{sdk}+\gamma_{ikd}-M(1-y^v_{sdk})-M(1-\delta_{ik}),\quad \forall v,s,d,k,i
+                \]
+                \[
+                C_i\ge L^v_{sdk}+\chi_{ikd}-M(1-y^v_{sdk})-M(1-\delta_{ik}),\quad \forall v,s,d,k,i
+                \]
+                \[
+                D^v_s\ge R^v_{sdk}-M(1-y^v_{sdk}),\quad \forall v,s,d,k
+                \]
+              </div>
+              <p>The vehicle cannot depart a stop until every launched sortie returns. Tower service and completion times are induced from selected sortie offsets.</p>
+            </article>
+            <article>
+              <h3>5.5 Sequential sorties by the same UAV</h3>
+              <div class="equation-box equation-stack">
+                \[
+                q^v_{sdkk'}\le y^v_{sdk},\quad
+                q^v_{sdkk'}\le y^v_{sdk'},\quad \forall v,s,d,k\ne k'
+                \]
+                \[
+                q^v_{sdkk'}+q^v_{sdk'k}\ge y^v_{sdk}+y^v_{sdk'}-1,\quad \forall v,s,d,k\ne k'
+                \]
+                \[
+                q^v_{sdkk'}+q^v_{sdk'k}\le 1,\quad \forall v,s,d,k\ne k'
+                \]
+                \[
+                L^v_{sdk'}\ge R^v_{sdk}-M(1-q^v_{sdkk'}),\quad \forall v,s,d,k\ne k'
+                \]
+              </div>
+              <p>Multiple UAVs may operate in parallel at one stop, but the same UAV cannot fly overlapping sortie patterns.</p>
+            </article>
+            <article>
+              <h3>5.6 Mission completion, domains and diagnostic slack</h3>
+              <div class="equation-box equation-stack">
+                \[
+                C_{\max}\ge C_i,\quad \forall i\in\mathcal{T},\qquad
+                C_{\max}\ge A^v_{n+1},\quad \forall v\in\mathcal{V}
+                \]
+                \[
+                x^v_{ab},z^v_s,g_v,y^v_{sdk},q^v_{sdkk'}\in\{0,1\}
+                \]
+                \[
+                A^v_a,D^v_a,L^v_{sdk},R^v_{sdk},S_i,C_i,C_{\max},u^v_s\ge 0
+                \]
+                \[
+                \sum_{v\in\mathcal{V}}\sum_{s\in\mathcal{S}}\sum_{d\in\mathcal{D}_v}\sum_{k\in\mathcal{K}_s}\delta_{ik}y^v_{sdk}+\mathbb{I}_{m_i}=1,\quad \forall i\in\mathcal{T}
+                \]
+              </div>
+              <p>The diagnostic slack \(\mathbb{I}_{m_i}\) is used only in severe sparse-stop or adverse-energy cases, with penalty \(\lambda_M\sum_i\psi_i\mathbb{I}_{m_i}\) added to \(F(x)\).</p>
+            </article>
+          </div>
+        </article>
+
+        <article class="model-block" id="model-parameters">
+          <h3>6. Default model and algorithm settings used in the experiments</h3>
+          <div class="table-wrap notation-table">
+            <table>
+              <thead>
+                <tr>
+                  <th>Parameter group</th>
+                  <th>Symbols</th>
+                  <th>Default setting</th>
+                  <th>Role</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td>Fleet and battery</td><td>\(B_d,\rho,z_\epsilon,u^g_v,u^a_d\)</td><td>\(B_d=150\) Wh, \(\rho=0.12\), \(z_\epsilon=1.645\), \(u^g_v=65\) km/h, \(u^a_d=46\) km/h</td><td>q95 service set and stop-batch evaluator</td></tr>
+                <tr><td>Physical energy</td><td>\(e_0,\kappa_f,\kappa_h,\kappa_s\)</td><td>\(12\) Wh, \(8.6\) Wh/km, \(1.85\) Wh/min, \(0.55\) Wh/min</td><td>Base, flight, hover and sensing energy</td></tr>
+                <tr><td>Payload and weather</td><td>\(\kappa_p,\kappa_w,\zeta_w,\kappa_\vartheta,\vartheta_0,\Delta_\vartheta\)</td><td>\(0.08\kappa_f\), \(0.025\kappa_f\), \(0.35\), \(0.006\kappa_f\), \(22^\circ\)C, \(5^\circ\)C</td><td>Payload, wind and temperature correction</td></tr>
+                <tr><td>Residual surrogate</td><td>\(\boldsymbol\theta,s_\theta,\sigma_{\min},\underline\kappa,\overline\kappa\)</td><td>Fitted from simulation samples, \(\sigma_{\min}=2.5\) Wh, \(\underline\kappa=0.55\), \(\overline\kappa=2.10\)</td><td>Produces \(\mu_{sdk}\), \(\sigma_{sdk}\) and \(Q_{sdk}\)</td></tr>
+                <tr><td>Risk-value priority</td><td>\(\alpha_r,\alpha_\nu,\alpha_{r\nu},\varepsilon_r,\varepsilon_\nu,\varepsilon_\psi\)</td><td>\(0,1,2\), with all \(\varepsilon\) values set to \(10^{-9}\)</td><td>Priority weights \(\psi_i\)</td></tr>
+                <tr><td>Objective weights</td><td>\(\lambda_R,\lambda_C,\lambda_G,\lambda_E\)</td><td>\(1.00,0.20,0.10,0.10\)</td><td>Balances RWCT, makespan, ground travel and q95 energy</td></tr>
+                <tr><td>ALNS search</td><td>\(H,\eta,\alpha,\epsilon_\pi,\kappa\)</td><td>Block-specific \(H\), \(\eta=0.20\), \(\alpha=0.992\), \(\epsilon_\pi=10^{-6}\), \(\kappa=2\)</td><td>Iteration budget, adaptive update, cooling and regret insertion</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </article>
       </section>
 
       <section class="section" id="algorithm">
@@ -426,7 +541,7 @@
         <h3 class="subheading">Main table. Medium and large scale algorithm comparison</h3>
         <p class="table-note">
           Values are means over ten matched seeds. All rows use the same candidate stops, q95 feasibility screening and stop-batch schedule evaluator.
-          The two highlighted columns are the main reading path. RWCT measures priority-weighted completion quality, and IFR measures q95 residual infeasibility. Parentheses show the difference against Proposed within the same scale. Red means the row is better than Proposed, green means worse.
+          The two highlighted columns are the main reading path. RWCT measures priority-weighted completion quality. ResM % measures the recomputed mean energy-reserve percentage, \(100[1-E_{\mathrm{mean}}/(N_{\mathrm{sortie}}B_d(1-\rho))]\), from the source summary CSV. Parentheses show the difference against Proposed within the same scale. Red means the row is better than Proposed, green means worse.
         </p>
         <div class="table-wrap">
           <table class="data-table">
@@ -443,82 +558,82 @@
                 <th>Vehicle km</th>
                 <th>Energy Wh</th>
                 <th>Sorties</th>
-                <th>IFR</th>
+                <th>ResM %</th>
                 <th>Runtime s</th>
               </tr>
             </thead>
             <tbody>
-              <tr><td>M</td><td>30</td><td>15</td><td>PyVRP-HGS</td><td>41</td><td>0.557</td><td>0.557</td><td>136.8</td><td>129.7</td><td>1305</td><td>28/1.07</td><td>0.000</td><td>0.299</td></tr>
-              <tr><td>M</td><td>30</td><td>15</td><td>GA</td><td>42</td><td>0.771</td><td>0.771</td><td>166.4</td><td>177.1</td><td>1336</td><td>29/1.02</td><td>0.000</td><td>0.639</td></tr>
-              <tr><td>M</td><td>30</td><td>15</td><td>ACO</td><td>44</td><td>0.714</td><td>0.714</td><td>192.1</td><td>213.9</td><td>1336</td><td>29/1.02</td><td>0.000</td><td>1.063</td></tr>
-              <tr><td>M</td><td>30</td><td>15</td><td>SA</td><td>51</td><td>0.786</td><td>0.786</td><td>209.0</td><td>242.3</td><td>1342</td><td>29/1.02</td><td>0.000</td><td>0.052</td></tr>
-              <tr><td>M</td><td>30</td><td>15</td><td>Tabu</td><td>39</td><td>0.700</td><td>0.700</td><td>152.3</td><td>158.2</td><td>1318</td><td>29/1.05</td><td>0.000</td><td>1.149</td></tr>
-              <tr><td>M</td><td>30</td><td>15</td><td>VNS</td><td>44</td><td>0.671</td><td>0.671</td><td>171.2</td><td>187.8</td><td>1343</td><td>30/1.02</td><td>0.000</td><td>0.444</td></tr>
-              <tr><td>M</td><td>30</td><td>15</td><td>HGS-VNS</td><td>36</td><td>0.686</td><td>0.686</td><td>141.3</td><td>144.8</td><td>1312</td><td>28/1.06</td><td>0.000</td><td>8.573</td></tr>
-              <tr class="proposed"><td>M</td><td>30</td><td>15</td><td>Proposed</td><td>36</td><td>0.671</td><td>0.671</td><td>141.0</td><td>140.5</td><td>1318</td><td>28/1.05</td><td>0.000</td><td>0.725</td></tr>
+              <tr><td>M</td><td>30</td><td>15</td><td>PyVRP-HGS</td><td>41</td><td>0.557</td><td>0.557</td><td>136.8</td><td>129.7</td><td>1305</td><td>28/1.07</td><td>64.8</td><td>0.299</td></tr>
+              <tr><td>M</td><td>30</td><td>15</td><td>GA</td><td>42</td><td>0.771</td><td>0.771</td><td>166.4</td><td>177.1</td><td>1336</td><td>29/1.02</td><td>65.5</td><td>0.639</td></tr>
+              <tr><td>M</td><td>30</td><td>15</td><td>ACO</td><td>44</td><td>0.714</td><td>0.714</td><td>192.1</td><td>213.9</td><td>1336</td><td>29/1.02</td><td>65.5</td><td>1.063</td></tr>
+              <tr><td>M</td><td>30</td><td>15</td><td>SA</td><td>51</td><td>0.786</td><td>0.786</td><td>209.0</td><td>242.3</td><td>1342</td><td>29/1.02</td><td>65.4</td><td>0.052</td></tr>
+              <tr><td>M</td><td>30</td><td>15</td><td>Tabu</td><td>39</td><td>0.700</td><td>0.700</td><td>152.3</td><td>158.2</td><td>1318</td><td>29/1.05</td><td>65.1</td><td>1.149</td></tr>
+              <tr><td>M</td><td>30</td><td>15</td><td>VNS</td><td>44</td><td>0.671</td><td>0.671</td><td>171.2</td><td>187.8</td><td>1343</td><td>30/1.02</td><td>65.5</td><td>0.444</td></tr>
+              <tr><td>M</td><td>30</td><td>15</td><td>HGS-VNS</td><td>36</td><td>0.686</td><td>0.686</td><td>141.3</td><td>144.8</td><td>1312</td><td>28/1.06</td><td>64.9</td><td>8.573</td></tr>
+              <tr class="proposed"><td>M</td><td>30</td><td>15</td><td>Proposed</td><td>36</td><td>0.671</td><td>0.671</td><td>141.0</td><td>140.5</td><td>1318</td><td>28/1.05</td><td>65.0</td><td>0.725</td></tr>
 
-              <tr><td>M</td><td>50</td><td>25</td><td>PyVRP-HGS</td><td>91</td><td>0.408</td><td>0.408</td><td>227.0</td><td>210.0</td><td>2201</td><td>47/1.07</td><td>0.000</td><td>0.525</td></tr>
-              <tr><td>M</td><td>50</td><td>25</td><td>GA</td><td>91</td><td>0.792</td><td>0.792</td><td>338.3</td><td>397.7</td><td>2255</td><td>49/1.01</td><td>0.000</td><td>1.241</td></tr>
-              <tr><td>M</td><td>50</td><td>25</td><td>ACO</td><td>102</td><td>0.750</td><td>0.750</td><td>397.4</td><td>486.6</td><td>2245</td><td>49/1.02</td><td>0.000</td><td>1.862</td></tr>
-              <tr><td>M</td><td>50</td><td>25</td><td>SA</td><td>118</td><td>0.892</td><td>0.892</td><td>416.1</td><td>536.6</td><td>2259</td><td>50/1.01</td><td>0.000</td><td>0.105</td></tr>
-              <tr><td>M</td><td>50</td><td>25</td><td>Tabu</td><td>82</td><td>0.758</td><td>0.758</td><td>302.4</td><td>345.1</td><td>2252</td><td>49/1.01</td><td>0.000</td><td>3.578</td></tr>
-              <tr><td>M</td><td>50</td><td>25</td><td>VNS</td><td>102</td><td>0.708</td><td>0.708</td><td>370.6</td><td>453.6</td><td>2261</td><td>50/1.01</td><td>0.000</td><td>0.835</td></tr>
-              <tr><td>M</td><td>50</td><td>25</td><td>HGS-VNS</td><td>75</td><td>0.683</td><td>0.683</td><td>273.5</td><td>298.5</td><td>2229</td><td>48/1.04</td><td>0.000</td><td>20.051</td></tr>
-              <tr class="proposed"><td>M</td><td>50</td><td>25</td><td>Proposed</td><td>74</td><td>0.675</td><td>0.675</td><td>272.4</td><td>290.9</td><td>2221</td><td>48/1.04</td><td>0.000</td><td>1.863</td></tr>
+              <tr><td>M</td><td>50</td><td>25</td><td>PyVRP-HGS</td><td>91</td><td>0.408</td><td>0.408</td><td>227.0</td><td>210.0</td><td>2201</td><td>47/1.07</td><td>64.4</td><td>0.525</td></tr>
+              <tr><td>M</td><td>50</td><td>25</td><td>GA</td><td>91</td><td>0.792</td><td>0.792</td><td>338.3</td><td>397.7</td><td>2255</td><td>49/1.01</td><td>65.3</td><td>1.241</td></tr>
+              <tr><td>M</td><td>50</td><td>25</td><td>ACO</td><td>102</td><td>0.750</td><td>0.750</td><td>397.4</td><td>486.6</td><td>2245</td><td>49/1.02</td><td>65.2</td><td>1.862</td></tr>
+              <tr><td>M</td><td>50</td><td>25</td><td>SA</td><td>118</td><td>0.892</td><td>0.892</td><td>416.1</td><td>536.6</td><td>2259</td><td>50/1.01</td><td>65.5</td><td>0.105</td></tr>
+              <tr><td>M</td><td>50</td><td>25</td><td>Tabu</td><td>82</td><td>0.758</td><td>0.758</td><td>302.4</td><td>345.1</td><td>2252</td><td>49/1.01</td><td>65.4</td><td>3.578</td></tr>
+              <tr><td>M</td><td>50</td><td>25</td><td>VNS</td><td>102</td><td>0.708</td><td>0.708</td><td>370.6</td><td>453.6</td><td>2261</td><td>50/1.01</td><td>65.5</td><td>0.835</td></tr>
+              <tr><td>M</td><td>50</td><td>25</td><td>HGS-VNS</td><td>75</td><td>0.683</td><td>0.683</td><td>273.5</td><td>298.5</td><td>2229</td><td>48/1.04</td><td>65.0</td><td>20.051</td></tr>
+              <tr class="proposed"><td>M</td><td>50</td><td>25</td><td>Proposed</td><td>74</td><td>0.675</td><td>0.675</td><td>272.4</td><td>290.9</td><td>2221</td><td>48/1.04</td><td>64.9</td><td>1.863</td></tr>
 
-              <tr><td>M</td><td>75</td><td>35</td><td>PyVRP-HGS</td><td>89</td><td>0.417</td><td>0.417</td><td>230.5</td><td>384.1</td><td>3336</td><td>70/1.06</td><td>0.000</td><td>0.900</td></tr>
-              <tr><td>M</td><td>75</td><td>35</td><td>GA</td><td>99</td><td>0.856</td><td>0.856</td><td>381.8</td><td>726.1</td><td>3429</td><td>74/1.01</td><td>0.000</td><td>2.225</td></tr>
-              <tr><td>M</td><td>75</td><td>35</td><td>ACO</td><td>106</td><td>0.778</td><td>0.778</td><td>428.0</td><td>839.5</td><td>3439</td><td>75/1.00</td><td>0.000</td><td>3.298</td></tr>
-              <tr><td>M</td><td>75</td><td>35</td><td>SA</td><td>119</td><td>0.950</td><td>0.950</td><td>473.6</td><td>964.3</td><td>3430</td><td>74/1.01</td><td>0.000</td><td>0.178</td></tr>
-              <tr><td>M</td><td>75</td><td>35</td><td>Tabu</td><td>88</td><td>0.800</td><td>0.800</td><td>341.7</td><td>617.0</td><td>3424</td><td>74/1.01</td><td>0.000</td><td>6.213</td></tr>
-              <tr><td>M</td><td>75</td><td>35</td><td>VNS</td><td>107</td><td>0.783</td><td>0.783</td><td>414.5</td><td>794.4</td><td>3428</td><td>74/1.01</td><td>0.000</td><td>1.507</td></tr>
-              <tr><td>M</td><td>75</td><td>35</td><td>HGS-VNS</td><td>79</td><td>0.644</td><td>0.644</td><td>322.4</td><td>584.0</td><td>3423</td><td>74/1.01</td><td>0.000</td><td>35.424</td></tr>
-              <tr class="proposed"><td>M</td><td>75</td><td>35</td><td>Proposed</td><td>78</td><td>0.667</td><td>0.667</td><td>289.6</td><td>528.2</td><td>3400</td><td>73/1.03</td><td>0.000</td><td>1.328</td></tr>
+              <tr><td>M</td><td>75</td><td>35</td><td>PyVRP-HGS</td><td>89</td><td>0.417</td><td>0.417</td><td>230.5</td><td>384.1</td><td>3336</td><td>70/1.06</td><td>64.2</td><td>0.900</td></tr>
+              <tr><td>M</td><td>75</td><td>35</td><td>GA</td><td>99</td><td>0.856</td><td>0.856</td><td>381.8</td><td>726.1</td><td>3429</td><td>74/1.01</td><td>65.0</td><td>2.225</td></tr>
+              <tr><td>M</td><td>75</td><td>35</td><td>ACO</td><td>106</td><td>0.778</td><td>0.778</td><td>428.0</td><td>839.5</td><td>3439</td><td>75/1.00</td><td>65.1</td><td>3.298</td></tr>
+              <tr><td>M</td><td>75</td><td>35</td><td>SA</td><td>119</td><td>0.950</td><td>0.950</td><td>473.6</td><td>964.3</td><td>3430</td><td>74/1.01</td><td>65.1</td><td>0.178</td></tr>
+              <tr><td>M</td><td>75</td><td>35</td><td>Tabu</td><td>88</td><td>0.800</td><td>0.800</td><td>341.7</td><td>617.0</td><td>3424</td><td>74/1.01</td><td>65.0</td><td>6.213</td></tr>
+              <tr><td>M</td><td>75</td><td>35</td><td>VNS</td><td>107</td><td>0.783</td><td>0.783</td><td>414.5</td><td>794.4</td><td>3428</td><td>74/1.01</td><td>65.0</td><td>1.507</td></tr>
+              <tr><td>M</td><td>75</td><td>35</td><td>HGS-VNS</td><td>79</td><td>0.644</td><td>0.644</td><td>322.4</td><td>584.0</td><td>3423</td><td>74/1.01</td><td>65.0</td><td>35.424</td></tr>
+              <tr class="proposed"><td>M</td><td>75</td><td>35</td><td>Proposed</td><td>78</td><td>0.667</td><td>0.667</td><td>289.6</td><td>528.2</td><td>3400</td><td>73/1.03</td><td>64.8</td><td>1.328</td></tr>
 
-              <tr><td>M</td><td>100</td><td>50</td><td>PyVRP-HGS</td><td>126</td><td>0.408</td><td>0.408</td><td>308.0</td><td>517.8</td><td>4302</td><td>95/1.06</td><td>0.000</td><td>1.318</td></tr>
-              <tr><td>M</td><td>100</td><td>50</td><td>GA</td><td>159</td><td>0.868</td><td>0.868</td><td>578.5</td><td>1153.2</td><td>4403</td><td>99/1.01</td><td>0.000</td><td>3.041</td></tr>
-              <tr><td>M</td><td>100</td><td>50</td><td>ACO</td><td>168</td><td>0.780</td><td>0.780</td><td>664.6</td><td>1412.7</td><td>4402</td><td>99/1.01</td><td>0.000</td><td>4.473</td></tr>
-              <tr><td>M</td><td>100</td><td>50</td><td>SA</td><td>188</td><td>0.948</td><td>0.948</td><td>695.4</td><td>1516.7</td><td>4407</td><td>100/1.01</td><td>0.000</td><td>0.317</td></tr>
-              <tr><td>M</td><td>100</td><td>50</td><td>Tabu</td><td>150</td><td>0.864</td><td>0.864</td><td>522.8</td><td>1012.7</td><td>4406</td><td>100/1.01</td><td>0.000</td><td>9.215</td></tr>
-              <tr><td>M</td><td>100</td><td>50</td><td>VNS</td><td>170</td><td>0.852</td><td>0.852</td><td>615.9</td><td>1275.0</td><td>4413</td><td>100/1.00</td><td>0.000</td><td>2.164</td></tr>
-              <tr><td>M</td><td>100</td><td>50</td><td>HGS-VNS</td><td>134</td><td>0.800</td><td>0.800</td><td>501.6</td><td>972.5</td><td>4401</td><td>99/1.01</td><td>0.000</td><td>53.515</td></tr>
-              <tr class="proposed"><td>M</td><td>100</td><td>50</td><td>Proposed</td><td>114</td><td>0.544</td><td>0.544</td><td>359.6</td><td>676.4</td><td>4359</td><td>97/1.03</td><td>0.000</td><td>1.641</td></tr>
+              <tr><td>M</td><td>100</td><td>50</td><td>PyVRP-HGS</td><td>126</td><td>0.408</td><td>0.408</td><td>308.0</td><td>517.8</td><td>4302</td><td>95/1.06</td><td>65.5</td><td>1.318</td></tr>
+              <tr><td>M</td><td>100</td><td>50</td><td>GA</td><td>159</td><td>0.868</td><td>0.868</td><td>578.5</td><td>1153.2</td><td>4403</td><td>99/1.01</td><td>66.4</td><td>3.041</td></tr>
+              <tr><td>M</td><td>100</td><td>50</td><td>ACO</td><td>168</td><td>0.780</td><td>0.780</td><td>664.6</td><td>1412.7</td><td>4402</td><td>99/1.01</td><td>66.4</td><td>4.473</td></tr>
+              <tr><td>M</td><td>100</td><td>50</td><td>SA</td><td>188</td><td>0.948</td><td>0.948</td><td>695.4</td><td>1516.7</td><td>4407</td><td>100/1.01</td><td>66.4</td><td>0.317</td></tr>
+              <tr><td>M</td><td>100</td><td>50</td><td>Tabu</td><td>150</td><td>0.864</td><td>0.864</td><td>522.8</td><td>1012.7</td><td>4406</td><td>100/1.01</td><td>66.5</td><td>9.215</td></tr>
+              <tr><td>M</td><td>100</td><td>50</td><td>VNS</td><td>170</td><td>0.852</td><td>0.852</td><td>615.9</td><td>1275.0</td><td>4413</td><td>100/1.00</td><td>66.5</td><td>2.164</td></tr>
+              <tr><td>M</td><td>100</td><td>50</td><td>HGS-VNS</td><td>134</td><td>0.800</td><td>0.800</td><td>501.6</td><td>972.5</td><td>4401</td><td>99/1.01</td><td>66.4</td><td>53.515</td></tr>
+              <tr class="proposed"><td>M</td><td>100</td><td>50</td><td>Proposed</td><td>114</td><td>0.544</td><td>0.544</td><td>359.6</td><td>676.4</td><td>4359</td><td>97/1.03</td><td>66.1</td><td>1.641</td></tr>
 
-              <tr><td>L</td><td>150</td><td>75</td><td>PyVRP-HGS</td><td>224</td><td>0.386</td><td>0.386</td><td>537.6</td><td>877.3</td><td>6478</td><td>138/1.08</td><td>0.000</td><td>1.482</td></tr>
-              <tr><td>L</td><td>150</td><td>75</td><td>GA</td><td>306</td><td>0.851</td><td>0.851</td><td>1115.5</td><td>2333.2</td><td>6727</td><td>149/1.00</td><td>0.000</td><td>1.703</td></tr>
-              <tr><td>L</td><td>150</td><td>75</td><td>ACO</td><td>325</td><td>0.768</td><td>0.768</td><td>1144.6</td><td>2429.3</td><td>6733</td><td>150/1.00</td><td>0.000</td><td>2.751</td></tr>
-              <tr><td>L</td><td>150</td><td>75</td><td>SA</td><td>340</td><td>0.962</td><td>0.962</td><td>1239.1</td><td>2725.6</td><td>6736</td><td>150/1.00</td><td>0.000</td><td>0.320</td></tr>
-              <tr><td>L</td><td>150</td><td>75</td><td>Tabu</td><td>299</td><td>0.916</td><td>0.916</td><td>1062.5</td><td>2177.4</td><td>6733</td><td>150/1.00</td><td>0.000</td><td>4.834</td></tr>
-              <tr><td>L</td><td>150</td><td>75</td><td>VNS</td><td>331</td><td>0.857</td><td>0.857</td><td>1164.5</td><td>2494.7</td><td>6736</td><td>150/1.00</td><td>0.000</td><td>1.274</td></tr>
-              <tr><td>L</td><td>150</td><td>75</td><td>HGS-VNS</td><td>295</td><td>0.816</td><td>0.816</td><td>1076.2</td><td>2236.7</td><td>6732</td><td>150/1.00</td><td>0.000</td><td>10.461</td></tr>
-              <tr class="proposed"><td>L</td><td>150</td><td>75</td><td>Proposed</td><td>204</td><td>0.505</td><td>0.505</td><td>540.9</td><td>869.5</td><td>6461</td><td>138/1.09</td><td>0.000</td><td>2.000</td></tr>
+              <tr><td>L</td><td>150</td><td>75</td><td>PyVRP-HGS</td><td>224</td><td>0.386</td><td>0.386</td><td>537.6</td><td>877.3</td><td>6478</td><td>138/1.08</td><td>64.5</td><td>1.482</td></tr>
+              <tr><td>L</td><td>150</td><td>75</td><td>GA</td><td>306</td><td>0.851</td><td>0.851</td><td>1115.5</td><td>2333.2</td><td>6727</td><td>149/1.00</td><td>65.9</td><td>1.703</td></tr>
+              <tr><td>L</td><td>150</td><td>75</td><td>ACO</td><td>325</td><td>0.768</td><td>0.768</td><td>1144.6</td><td>2429.3</td><td>6733</td><td>150/1.00</td><td>65.9</td><td>2.751</td></tr>
+              <tr><td>L</td><td>150</td><td>75</td><td>SA</td><td>340</td><td>0.962</td><td>0.962</td><td>1239.1</td><td>2725.6</td><td>6736</td><td>150/1.00</td><td>65.9</td><td>0.320</td></tr>
+              <tr><td>L</td><td>150</td><td>75</td><td>Tabu</td><td>299</td><td>0.916</td><td>0.916</td><td>1062.5</td><td>2177.4</td><td>6733</td><td>150/1.00</td><td>65.9</td><td>4.834</td></tr>
+              <tr><td>L</td><td>150</td><td>75</td><td>VNS</td><td>331</td><td>0.857</td><td>0.857</td><td>1164.5</td><td>2494.7</td><td>6736</td><td>150/1.00</td><td>65.9</td><td>1.274</td></tr>
+              <tr><td>L</td><td>150</td><td>75</td><td>HGS-VNS</td><td>295</td><td>0.816</td><td>0.816</td><td>1076.2</td><td>2236.7</td><td>6732</td><td>150/1.00</td><td>65.9</td><td>10.461</td></tr>
+              <tr class="proposed"><td>L</td><td>150</td><td>75</td><td>Proposed</td><td>204</td><td>0.505</td><td>0.505</td><td>540.9</td><td>869.5</td><td>6461</td><td>138/1.09</td><td>64.5</td><td>2.000</td></tr>
 
-              <tr><td>L</td><td>200</td><td>100</td><td>PyVRP-HGS</td><td>258</td><td>0.314</td><td>0.314</td><td>577.6</td><td>1429.5</td><td>8609</td><td>186/1.08</td><td>0.000</td><td>2.793</td></tr>
-              <tr><td>L</td><td>200</td><td>100</td><td>GA</td><td>330</td><td>0.924</td><td>0.924</td><td>1172.9</td><td>3322.7</td><td>8897</td><td>200/1.00</td><td>0.000</td><td>3.101</td></tr>
-              <tr><td>L</td><td>200</td><td>100</td><td>ACO</td><td>351</td><td>0.810</td><td>0.810</td><td>1252.9</td><td>3617.2</td><td>8886</td><td>200/1.00</td><td>0.000</td><td>4.587</td></tr>
-              <tr><td>L</td><td>200</td><td>100</td><td>SA</td><td>353</td><td>0.944</td><td>0.944</td><td>1263.6</td><td>3685.1</td><td>8897</td><td>200/1.00</td><td>0.000</td><td>0.538</td></tr>
-              <tr><td>L</td><td>200</td><td>100</td><td>Tabu</td><td>324</td><td>0.952</td><td>0.952</td><td>1155.5</td><td>3237.1</td><td>8894</td><td>200/1.00</td><td>0.000</td><td>7.585</td></tr>
-              <tr><td>L</td><td>200</td><td>100</td><td>VNS</td><td>341</td><td>0.910</td><td>0.910</td><td>1221.8</td><td>3511.0</td><td>8895</td><td>200/1.00</td><td>0.000</td><td>2.033</td></tr>
-              <tr><td>L</td><td>200</td><td>100</td><td>HGS-VNS</td><td>322</td><td>0.932</td><td>0.932</td><td>1165.9</td><td>3303.5</td><td>8895</td><td>200/1.00</td><td>0.000</td><td>16.349</td></tr>
-              <tr class="proposed"><td>L</td><td>200</td><td>100</td><td>Proposed</td><td>221</td><td>0.500</td><td>0.500</td><td>573.9</td><td>1453.9</td><td>8833</td><td>197/1.01</td><td>0.000</td><td>2.412</td></tr>
+              <tr><td>L</td><td>200</td><td>100</td><td>PyVRP-HGS</td><td>258</td><td>0.314</td><td>0.314</td><td>577.6</td><td>1429.5</td><td>8609</td><td>186/1.08</td><td>65.0</td><td>2.793</td></tr>
+              <tr><td>L</td><td>200</td><td>100</td><td>GA</td><td>330</td><td>0.924</td><td>0.924</td><td>1172.9</td><td>3322.7</td><td>8897</td><td>200/1.00</td><td>66.3</td><td>3.101</td></tr>
+              <tr><td>L</td><td>200</td><td>100</td><td>ACO</td><td>351</td><td>0.810</td><td>0.810</td><td>1252.9</td><td>3617.2</td><td>8886</td><td>200/1.00</td><td>66.3</td><td>4.587</td></tr>
+              <tr><td>L</td><td>200</td><td>100</td><td>SA</td><td>353</td><td>0.944</td><td>0.944</td><td>1263.6</td><td>3685.1</td><td>8897</td><td>200/1.00</td><td>66.3</td><td>0.538</td></tr>
+              <tr><td>L</td><td>200</td><td>100</td><td>Tabu</td><td>324</td><td>0.952</td><td>0.952</td><td>1155.5</td><td>3237.1</td><td>8894</td><td>200/1.00</td><td>66.3</td><td>7.585</td></tr>
+              <tr><td>L</td><td>200</td><td>100</td><td>VNS</td><td>341</td><td>0.910</td><td>0.910</td><td>1221.8</td><td>3511.0</td><td>8895</td><td>200/1.00</td><td>66.3</td><td>2.033</td></tr>
+              <tr><td>L</td><td>200</td><td>100</td><td>HGS-VNS</td><td>322</td><td>0.932</td><td>0.932</td><td>1165.9</td><td>3303.5</td><td>8895</td><td>200/1.00</td><td>66.3</td><td>16.349</td></tr>
+              <tr class="proposed"><td>L</td><td>200</td><td>100</td><td>Proposed</td><td>221</td><td>0.500</td><td>0.500</td><td>573.9</td><td>1453.9</td><td>8833</td><td>197/1.01</td><td>66.1</td><td>2.412</td></tr>
 
-              <tr><td>L</td><td>300</td><td>150</td><td>PyVRP-HGS</td><td>353</td><td>0.312</td><td>0.312</td><td>783.9</td><td>2648.1</td><td>12761</td><td>278/1.08</td><td>0.000</td><td>4.613</td></tr>
-              <tr><td>L</td><td>300</td><td>150</td><td>GA</td><td>459</td><td>0.961</td><td>0.961</td><td>1676.1</td><td>6336.6</td><td>13247</td><td>300/1.00</td><td>0.000</td><td>2.725</td></tr>
-              <tr><td>L</td><td>300</td><td>150</td><td>ACO</td><td>480</td><td>0.867</td><td>0.867</td><td>1730.9</td><td>6643.1</td><td>13247</td><td>300/1.00</td><td>0.000</td><td>3.600</td></tr>
-              <tr><td>L</td><td>300</td><td>150</td><td>SA</td><td>477</td><td>0.968</td><td>0.968</td><td>1741.8</td><td>6626.6</td><td>13253</td><td>300/1.00</td><td>0.000</td><td>0.986</td></tr>
-              <tr><td>L</td><td>300</td><td>150</td><td>Tabu</td><td>436</td><td>0.951</td><td>0.951</td><td>1583.0</td><td>5851.9</td><td>13250</td><td>300/1.00</td><td>0.000</td><td>7.642</td></tr>
-              <tr><td>L</td><td>300</td><td>150</td><td>VNS</td><td>457</td><td>0.939</td><td>0.939</td><td>1647.5</td><td>6201.1</td><td>13251</td><td>300/1.00</td><td>0.000</td><td>2.457</td></tr>
-              <tr><td>L</td><td>300</td><td>150</td><td>HGS-VNS</td><td>449</td><td>0.945</td><td>0.945</td><td>1638.2</td><td>6118.9</td><td>13250</td><td>300/1.00</td><td>0.000</td><td>7.001</td></tr>
-              <tr class="proposed"><td>L</td><td>300</td><td>150</td><td>Proposed</td><td>268</td><td>0.359</td><td>0.359</td><td>730.4</td><td>2153.2</td><td>13009</td><td>290/1.03</td><td>0.000</td><td>4.378</td></tr>
+              <tr><td>L</td><td>300</td><td>150</td><td>PyVRP-HGS</td><td>353</td><td>0.312</td><td>0.312</td><td>783.9</td><td>2648.1</td><td>12761</td><td>278/1.08</td><td>65.3</td><td>4.613</td></tr>
+              <tr><td>L</td><td>300</td><td>150</td><td>GA</td><td>459</td><td>0.961</td><td>0.961</td><td>1676.1</td><td>6336.6</td><td>13247</td><td>300/1.00</td><td>66.5</td><td>2.725</td></tr>
+              <tr><td>L</td><td>300</td><td>150</td><td>ACO</td><td>480</td><td>0.867</td><td>0.867</td><td>1730.9</td><td>6643.1</td><td>13247</td><td>300/1.00</td><td>66.5</td><td>3.600</td></tr>
+              <tr><td>L</td><td>300</td><td>150</td><td>SA</td><td>477</td><td>0.968</td><td>0.968</td><td>1741.8</td><td>6626.6</td><td>13253</td><td>300/1.00</td><td>66.5</td><td>0.986</td></tr>
+              <tr><td>L</td><td>300</td><td>150</td><td>Tabu</td><td>436</td><td>0.951</td><td>0.951</td><td>1583.0</td><td>5851.9</td><td>13250</td><td>300/1.00</td><td>66.5</td><td>7.642</td></tr>
+              <tr><td>L</td><td>300</td><td>150</td><td>VNS</td><td>457</td><td>0.939</td><td>0.939</td><td>1647.5</td><td>6201.1</td><td>13251</td><td>300/1.00</td><td>66.5</td><td>2.457</td></tr>
+              <tr><td>L</td><td>300</td><td>150</td><td>HGS-VNS</td><td>449</td><td>0.945</td><td>0.945</td><td>1638.2</td><td>6118.9</td><td>13250</td><td>300/1.00</td><td>66.5</td><td>7.001</td></tr>
+              <tr class="proposed"><td>L</td><td>300</td><td>150</td><td>Proposed</td><td>268</td><td>0.359</td><td>0.359</td><td>730.4</td><td>2153.2</td><td>13009</td><td>290/1.03</td><td>66.0</td><td>4.378</td></tr>
 
-              <tr><td>L</td><td>500</td><td>250</td><td>PyVRP-HGS</td><td>597</td><td>0.354</td><td>0.354</td><td>1330.4</td><td>4674.1</td><td>21806</td><td>464/1.08</td><td>0.000</td><td>11.733</td></tr>
-              <tr><td>L</td><td>500</td><td>250</td><td>GA</td><td>958</td><td>0.883</td><td>0.883</td><td>3352.7</td><td>13484.2</td><td>22619</td><td>500/1.00</td><td>0.000</td><td>6.672</td></tr>
-              <tr><td>L</td><td>500</td><td>250</td><td>ACO</td><td>1001</td><td>0.975</td><td>0.975</td><td>3652.9</td><td>15051.2</td><td>22618</td><td>500/1.00</td><td>0.000</td><td>8.784</td></tr>
-              <tr><td>L</td><td>500</td><td>250</td><td>SA</td><td>966</td><td>0.982</td><td>0.982</td><td>3524.1</td><td>14407.6</td><td>22621</td><td>500/1.00</td><td>0.000</td><td>2.748</td></tr>
-              <tr><td>L</td><td>500</td><td>250</td><td>Tabu</td><td>919</td><td>0.974</td><td>0.974</td><td>3279.9</td><td>13039.9</td><td>22621</td><td>500/1.00</td><td>0.000</td><td>18.948</td></tr>
-              <tr><td>L</td><td>500</td><td>250</td><td>VNS</td><td>952</td><td>0.976</td><td>0.976</td><td>3424.1</td><td>13846.4</td><td>22620</td><td>500/1.00</td><td>0.000</td><td>6.241</td></tr>
-              <tr><td>L</td><td>500</td><td>250</td><td>HGS-VNS</td><td>924</td><td>0.930</td><td>0.930</td><td>3364.2</td><td>13581.1</td><td>22620</td><td>500/1.00</td><td>0.000</td><td>17.487</td></tr>
-              <tr class="proposed"><td>L</td><td>500</td><td>250</td><td>Proposed</td><td>438</td><td>0.271</td><td>0.271</td><td>1092.4</td><td>3146.5</td><td>22306</td><td>486/1.03</td><td>0.000</td><td>8.167</td></tr>
+              <tr><td>L</td><td>500</td><td>250</td><td>PyVRP-HGS</td><td>597</td><td>0.354</td><td>0.354</td><td>1330.4</td><td>4674.1</td><td>21806</td><td>464/1.08</td><td>64.4</td><td>11.733</td></tr>
+              <tr><td>L</td><td>500</td><td>250</td><td>GA</td><td>958</td><td>0.883</td><td>0.883</td><td>3352.7</td><td>13484.2</td><td>22619</td><td>500/1.00</td><td>65.7</td><td>6.672</td></tr>
+              <tr><td>L</td><td>500</td><td>250</td><td>ACO</td><td>1001</td><td>0.975</td><td>0.975</td><td>3652.9</td><td>15051.2</td><td>22618</td><td>500/1.00</td><td>65.7</td><td>8.784</td></tr>
+              <tr><td>L</td><td>500</td><td>250</td><td>SA</td><td>966</td><td>0.982</td><td>0.982</td><td>3524.1</td><td>14407.6</td><td>22621</td><td>500/1.00</td><td>65.7</td><td>2.748</td></tr>
+              <tr><td>L</td><td>500</td><td>250</td><td>Tabu</td><td>919</td><td>0.974</td><td>0.974</td><td>3279.9</td><td>13039.9</td><td>22621</td><td>500/1.00</td><td>65.7</td><td>18.948</td></tr>
+              <tr><td>L</td><td>500</td><td>250</td><td>VNS</td><td>952</td><td>0.976</td><td>0.976</td><td>3424.1</td><td>13846.4</td><td>22620</td><td>500/1.00</td><td>65.7</td><td>6.241</td></tr>
+              <tr><td>L</td><td>500</td><td>250</td><td>HGS-VNS</td><td>924</td><td>0.930</td><td>0.930</td><td>3364.2</td><td>13581.1</td><td>22620</td><td>500/1.00</td><td>65.7</td><td>17.487</td></tr>
+              <tr class="proposed"><td>L</td><td>500</td><td>250</td><td>Proposed</td><td>438</td><td>0.271</td><td>0.271</td><td>1092.4</td><td>3146.5</td><td>22306</td><td>486/1.03</td><td>65.2</td><td>8.167</td></tr>
             </tbody>
           </table>
         </div>

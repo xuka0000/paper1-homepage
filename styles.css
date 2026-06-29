@@ -251,6 +251,45 @@ p {
   font-size: 16px;
 }
 
+.model-toc {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  max-width: 980px;
+  margin: 0 auto 18px;
+}
+
+.model-toc a {
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 12px;
+  border: 1px solid #bfcbd7;
+  border-radius: 4px;
+  background: #eef3f7;
+  color: #1f405f;
+  font-size: 13px;
+  font-weight: 800;
+  text-align: center;
+  text-decoration: none;
+}
+
+.model-block {
+  max-width: 1040px;
+  margin: 16px auto 0;
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.94);
+  box-shadow: var(--shadow);
+}
+
+.model-block > h3 {
+  color: #1f2a33;
+  font-size: 21px;
+}
+
 figure {
   margin: 0;
 }
@@ -383,6 +422,23 @@ img {
 .equation-box mjx-container {
   margin: 0.25em 0 !important;
   font-size: 92%;
+}
+
+.equation-stack mjx-container {
+  margin: 0.45em 0 !important;
+}
+
+.full-constraint-list {
+  grid-template-columns: 1fr;
+}
+
+.full-constraint-list article {
+  box-shadow: none;
+}
+
+.compact-objective {
+  margin-top: 12px;
+  border-width: 1px;
 }
 
 .objective-panel {
@@ -592,6 +648,7 @@ code {
   }
 
   .compact-metrics,
+  .model-toc,
   .media-pair,
   .media-grid,
   .text-columns,

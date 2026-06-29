@@ -36,7 +36,9 @@
     {
       "name": "Main algorithm comparison",
       "source": "6_24/Manuscript/table_algorithm_results.tex",
-      "truth_level": "manuscript table copied into HTML"
+      "truth_level": "manuscript table copied into HTML with a recomputed resilience column",
+      "derived_metric": "ResM % = 100 * (1 - expected_energy_mean / (sortie_count_mean * 150 * (1 - 0.12)))",
+      "derived_source": "data/main_resilience_resm.csv"
     },
     {
       "name": "Ablation",

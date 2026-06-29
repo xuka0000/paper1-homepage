@@ -29,7 +29,11 @@
   updateHeader();
   updateActiveLink();
 
-  const lowerIsBetter = new Set(["RWCT", "IFR"]);
+  const metricDirections = new Map([
+    ["RWCT", "lower"],
+    ["IFR", "lower"],
+    ["ResM %", "higher"],
+  ]);
 
   function numberFromCell(cell) {
     const text = cell.textContent.trim().split(/\s+/)[0];
@@ -51,7 +55,7 @@
 
   function formatDelta(delta, metric) {
     const sign = delta > 0 ? "+" : "";
-    const decimals = metric === "IFR" ? 3 : 0;
+    const decimals = metric === "RWCT" ? 0 : metric === "ResM %" ? 1 : 3;
     return `${sign}${delta.toFixed(decimals)}`;
   }
 
@@ -60,7 +64,7 @@
     const headers = headerCells.map((th) => th.textContent.trim());
     const methodIndex = headers.indexOf("Method");
     const metricIndexes = headers
-      .map((name, index) => lowerIsBetter.has(name) ? { name, index } : null)
+      .map((name, index) => metricDirections.has(name) ? { name, index, direction: metricDirections.get(name) } : null)
       .filter(Boolean);
     if (methodIndex < 0 || metricIndexes.length === 0) return;
 
@@ -84,7 +88,7 @@
       if (cells[methodIndex]?.textContent.trim() === "Proposed") return;
       const base = proposed.get(groupKey(row, headers));
       if (!base) return;
-      metricIndexes.forEach(({ name, index }) => {
+      metricIndexes.forEach(({ name, index, direction }) => {
         const cell = cells[index];
         const current = numberFromCell(cell);
         const reference = base[name];
@@ -94,7 +98,7 @@
         span.className = "delta";
         if (Math.abs(delta) < 1e-9) {
           span.classList.add("equal");
-        } else if (delta < 0) {
+        } else if ((direction === "lower" && delta < 0) || (direction === "higher" && delta > 0)) {
           span.classList.add("better");
         } else {
           span.classList.add("worse");
@@ -107,7 +111,8 @@
 
     const legend = document.createElement("div");
     legend.className = "table-legend";
-    legend.innerHTML = '<span><b class="delta better">red</b> better than Proposed</span><span><b class="delta worse">green</b> worse than Proposed</span><span>highlighted columns are RWCT and IFR</span>';
+    const highlighted = metricIndexes.map(({ name }) => name).join(" and ");
+    legend.innerHTML = `<span><b class="delta better">red</b> better than Proposed</span><span><b class="delta worse">green</b> worse than Proposed</span><span>highlighted columns are ${highlighted}</span>`;
     table.closest(".table-wrap")?.before(legend);
   }
 
