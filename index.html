@@ -8,6 +8,7 @@
       name="description"
       content="Project page for uncertainty-aware risk-value vehicle-UAV co-scheduling for transmission-line inspection."
     />
+    <link rel="icon" href="data:," />
     <link rel="stylesheet" href="./styles.css" />
     <script>
       window.MathJax = {
@@ -109,59 +110,49 @@
       <section class="section" id="model">
         <div class="section-heading">
           <p>Mathematical model</p>
-          <h2>From corridor network to synchronized stop-batch MILP</h2>
+          <h2>Modular formulation for q95-feasible risk-value vehicle-UAV scheduling</h2>
         </div>
 
-        <div class="model-grid">
+        <div class="model-story">
+          <p>
+            The model follows the tutorial style of first identifying the physical system, then defining notation, feasible operating region and the final scheduling objective. The formulation is organized around five coupled decisions that a teacher can inspect independently: where the vehicle stops, which UAV sorties are feasible, which tower is served by which sortie, when the vehicle and UAVs move, and how high-risk towers are prioritized.
+          </p>
+        </div>
+
+        <div class="module-strip">
           <article>
-            <h3>1. Operational network</h3>
+            <span>Module 1</span>
+            <h3>Corridor network</h3>
             <p>
-              Ground movement is represented by \(G^g=(\mathcal{N},\mathcal{A}^g)\), where \(\mathcal{N}=\{0\}\cup\mathcal{S}\cup\{n+1\}\). Tower inspection assets form \(G^\mathfrak{t}=(\mathcal{T},\mathcal{A}^\mathfrak{t})\).
-            </p>
-            <p>
-              Each candidate same-stop sortie pattern is \(k=(i_1,\ldots,i_{m_k})\), with membership \(\delta_{ik}\), aerial distance \(d^a_{sk}\) and duration \(\tau_{sdk}\).
+              Ground movement is \(G^g=(\mathcal{N},\mathcal{A}^g)\), where \(\mathcal{N}=\{0\}\cup\mathcal{S}\cup\{n+1\}\). Tower assets form \(G^\mathfrak{t}=(\mathcal{T},\mathcal{A}^\mathfrak{t})\).
             </p>
           </article>
           <article>
-            <h3>2. Probabilistic energy layer</h3>
+            <span>Module 2</span>
+            <h3>Same-stop sortie set</h3>
             <p>
-              The energy interface combines physical energy \(E^{phy}_{sdk}\), residual mean \(\mu_{sdk}\), uncertainty \(\sigma_{sdk}\) and upper-quantile energy
-              \[
-              Q_{sdk}=\mu_{sdk}+z_\epsilon\sigma_{sdk}.
-              \]
-            </p>
-            <p>
-              The q95 gate keeps a tuple only when \(Q_{sdk}\le B_d(1-\rho)\).
+              Each candidate pattern \(k=(i_1,\ldots,i_{m_k})\) departs from stop \(s\), inspects a bounded tower sequence and returns to the same stop.
             </p>
           </article>
           <article>
-            <h3>3. Risk-value objective</h3>
+            <span>Module 3</span>
+            <h3>q95 energy screen</h3>
             <p>
-              Tower priority is computed from normalized risk and asset value:
-              \[
-              \tilde\psi_i=\alpha_r\bar r_i+\alpha_\nu\bar\nu_i+\alpha_{r\nu}\bar r_i\bar\nu_i,
-              \quad
-              \psi_i=\frac{\tilde\psi_i}{\sum_j\tilde\psi_j+\varepsilon_\psi}.
-              \]
-            </p>
-            <p>
-              The main term is \(R(x)=\sum_{i\in\mathcal{T}}\psi_i C_i\).
+              A physics-informed residual surrogate gives \(Q_{sdk}=\mu_{sdk}+z_\epsilon\sigma_{sdk}\). A sortie is retained only if \(Q_{sdk}\le B_d(1-\rho)\).
             </p>
           </article>
           <article>
-            <h3>4. Integrated objective</h3>
+            <span>Module 4</span>
+            <h3>Risk-value priority</h3>
             <p>
-              The scalar schedule objective is
-              \[
-              \min F(x)=
-              \lambda_R\frac{R(x)}{R_0}
-              +\lambda_C\frac{C_{\max}}{C_0}
-              +\lambda_G\frac{G(x)}{G_0}
-              +\lambda_E\frac{E(x)}{E_0}.
-              \]
+              Tower priority \(\psi_i\) is built from risk, asset value and their interaction. RWCT uses the completion time of each tower \(C_i\).
             </p>
+          </article>
+          <article>
+            <span>Module 5</span>
+            <h3>Stop-batch synchronization</h3>
             <p>
-              Coverage, stop activation, vehicle routing, UAV timing, sequential sortie and completion constraints close the model.
+              The vehicle cannot leave a stop before all launched sorties return. Several UAVs can work in parallel, but one UAV cannot fly overlapping sorties.
             </p>
           </article>
         </div>
@@ -212,6 +203,116 @@
             </tbody>
           </table>
         </div>
+
+        <h3 class="subheading">Feasible operating region</h3>
+        <div class="constraint-list">
+          <article>
+            <h3>Coverage and assignment</h3>
+            <div class="equation-box">
+              \[
+              \sum_{v\in\mathcal{V}}\sum_{s\in\mathcal{S}}\sum_{d\in\mathcal{D}_v}\sum_{k\in\mathcal{K}_s}\delta_{ik}y^v_{sdk}=1,\quad \forall i\in\mathcal{T}
+              \]
+              \[
+              y^v_{sdk}\le z^v_s,\quad y^v_{sdk}\le a_{sdk}
+              \]
+            </div>
+            <p>Each tower is inspected exactly once. A UAV sortie can be assigned only if its stop is visited and the sortie has passed q95 energy screening.</p>
+          </article>
+          <article>
+            <h3>Vehicle routing</h3>
+            <div class="equation-box">
+              \[
+              \sum_{s\in\mathcal{S}}x^v_{0s}=g_v,\quad
+              \sum_{s\in\mathcal{S}}x^v_{s,n+1}=g_v
+              \]
+              \[
+              \sum_{a\ne s}x^v_{as}=z^v_s,\quad
+              \sum_{b\ne s}x^v_{sb}=z^v_s
+              \]
+            </div>
+            <p>Used vehicles leave the depot and return to the terminal depot. Route flow is tied to the selected candidate stops.</p>
+          </article>
+          <article>
+            <h3>Subtour elimination</h3>
+            <div class="equation-box">
+              \[
+              0\le u^v_s\le |\mathcal{S}|z^v_s
+              \]
+              \[
+              u^v_s-u^v_r+|\mathcal{S}|x^v_{sr}\le |\mathcal{S}|-1,\quad s\ne r
+              \]
+            </div>
+            <p>MTZ order variables remove disconnected cycles among selected stops and preserve a valid ground support route.</p>
+          </article>
+          <article>
+            <h3>Vehicle time propagation</h3>
+            <div class="equation-box">
+              \[
+              A^v_0=D^v_0=0,\quad D^v_s\ge A^v_s
+              \]
+              \[
+              A^v_b\ge D^v_a+t^g_{ab}-M(1-x^v_{ab})
+              \]
+            </div>
+            <p>Arrival and departure times propagate along selected road arcs. Departure at a stop cannot occur before vehicle arrival.</p>
+          </article>
+          <article>
+            <h3>UAV launch, recovery and synchronization</h3>
+            <div class="equation-box">
+              \[
+              L^v_{sdk}\ge A^v_s-M(1-y^v_{sdk})
+              \]
+              \[
+              R^v_{sdk}\ge L^v_{sdk}+\tau_{sdk}-M(1-y^v_{sdk})
+              \]
+              \[
+              D^v_s\ge R^v_{sdk}-M(1-y^v_{sdk})
+              \]
+            </div>
+            <p>A selected sortie can launch only after the vehicle reaches the stop. The vehicle waits until each launched sortie returns.</p>
+          </article>
+          <article>
+            <h3>Tower service time and sortie order</h3>
+            <div class="equation-box">
+              \[
+              S_i\ge L^v_{sdk}+\gamma_{ikd}-M(1-y^v_{sdk})-M(1-\delta_{ik})
+              \]
+              \[
+              C_i\ge L^v_{sdk}+\chi_{ikd}-M(1-y^v_{sdk})-M(1-\delta_{ik})
+              \]
+              \[
+              L^v_{sdk'}\ge R^v_{sdk}-M(1-q^v_{sdkk'})
+              \]
+            </div>
+            <p>Tower start and completion times are induced by the selected within-sortie order. Same-UAV sequential sorties cannot overlap.</p>
+          </article>
+          <article>
+            <h3>Mission completion and diagnostic slack</h3>
+            <div class="equation-box">
+              \[
+              C_{\max}\ge C_i,\quad C_{\max}\ge A^v_{n+1}
+              \]
+              \[
+              \sum_{v,s,d,k}\delta_{ik}y^v_{sdk}+\mathbb{I}_{m_i}=1
+              \]
+            </div>
+            <p>The reported mission time covers all tower services and vehicle return. A diagnostic missed-service variable is used only for severe infeasibility analysis.</p>
+          </article>
+        </div>
+
+        <div class="objective-panel">
+          <h3>Total optimization objective</h3>
+          <p>The final scalar objective combines priority service, mission duration, vehicle movement and q95 energy consumption.</p>
+          <div class="equation-box objective-equation">
+            \[
+            \min F(x)=
+            \lambda_R\frac{\sum_{i\in\mathcal{T}}\psi_i C_i}{R_0}
+            +\lambda_C\frac{C_{\max}}{C_0}
+            +\lambda_G\frac{\sum_{v\in\mathcal{V}}\sum_{(a,b)\in\mathcal{A}^g}t^g_{ab}x^v_{ab}}{G_0}
+            +\lambda_E\frac{\sum_{v,s,d,k}Q_{sdk}y^v_{sdk}}{E_0}
+            \]
+          </div>
+        </div>
       </section>
 
       <section class="section" id="algorithm">
@@ -226,7 +327,7 @@
 
         <div class="algorithm-grid">
           <article>
-            <h3>Stage 1 BuildServiceSet</h3>
+            <h3>Stage 1. BuildServiceSet</h3>
             <ol>
               <li>Generate candidate stops by direct enumeration, K-means or DBSCAN.</li>
               <li>Enumerate same-stop tower sequences \(k=(i_1,\ldots,i_m)\).</li>
@@ -236,7 +337,7 @@
             </ol>
           </article>
           <article>
-            <h3>Stage 2 RiskValueALNS</h3>
+            <h3>Stage 2. RiskValueALNS</h3>
             <ol>
               <li>Initialize the schedule from risk-value priority \(\psi_i\).</li>
               <li>Draw destroy and repair operators using adaptive weights \(\pi_h\).</li>
@@ -245,6 +346,18 @@
               <li>Accept by improvement or simulated annealing, then update \(\pi_h\) and \(T_h\).</li>
             </ol>
           </article>
+        </div>
+
+        <div class="pseudo-panel">
+          <h3>Main loop shown for reporting</h3>
+          <ol>
+            <li>Compute \(\psi_i\) and build initial schedule \(x\) from \(\mathcal{F}\).</li>
+            <li>Sample \(D_{\text{op}}\) and \(R_{\text{op}}\) from \(\pi_h\).</li>
+            <li>Apply \(x'\leftarrow Destroy(x,D_{\text{op}},\mathcal{F},\psi)\).</li>
+            <li>Apply \(x''\leftarrow Repair(x',Removed,R_{\text{op}},\mathcal{F},\psi)\).</li>
+            <li>Recompute \(A,D,L,R,S,C,C_{\max}\), evaluate \(F(x'')\), then apply q95 and missed-service penalties.</li>
+            <li>Accept by improvement or \(rand<\exp[-(F(x'')-F(x))/T_h]\), run local search, update \(\pi_h\), cool \(T_h\), and return \(x^\star\).</li>
+          </ol>
         </div>
 
         <div class="operator-board">
@@ -274,28 +387,28 @@
       <section class="section" id="results">
         <div class="section-heading">
           <p>Evidence views</p>
-          <h2>Result figures used for presentation</h2>
+          <h2>Current manuscript data figures</h2>
         </div>
-        <div class="media-grid">
+        <div class="single-figure-stack">
+          <figure>
+            <img src="./assets/figures/fig4_section62_current.png" alt="100-tower all-method operational RWCT contribution trace" />
+            <figcaption>Current manuscript Fig. 4, 100-tower process evidence. This figure is shown as a single-column full-width evidence panel so the contribution trace, heatmap, finish-time distributions, RWCT stack and mission-time tradeoff remain readable during presentation.</figcaption>
+          </figure>
+          <figure>
+            <img src="./assets/figures/fig5_section62_current.png" alt="500-tower all-method operational RWCT contribution trace" />
+            <figcaption>Current manuscript Fig. 5, 500-tower process evidence. The large-scale panel is kept separate from the medium-scale panel to avoid duplicate thumbnails and preserve chart readability.</figcaption>
+          </figure>
+        </div>
+
+        <h3 class="subheading">Supporting evidence figures</h3>
+        <div class="media-grid support-grid">
           <figure>
             <img src="./assets/figures/topology_dispatch.png" alt="Synthetic corridor topology" />
             <figcaption>Corridor topology generator across S, M and L scales.</figcaption>
           </figure>
           <figure>
-            <img src="./assets/figures/algorithm_comparison.png" alt="Algorithm comparison figure" />
-            <figcaption>Manuscript algorithm comparison figure.</figcaption>
-          </figure>
-          <figure>
             <img src="./assets/figures/energy_evidence.png" alt="Energy prediction evidence" />
             <figcaption>Energy prediction and q95 screening evidence.</figcaption>
-          </figure>
-          <figure>
-            <img src="./assets/figures/medium_process.png" alt="Medium-scale process evidence" />
-            <figcaption>100-tower process evidence and method screening.</figcaption>
-          </figure>
-          <figure>
-            <img src="./assets/figures/large_process.png" alt="Large-scale process evidence" />
-            <figcaption>500-tower process evidence and method screening.</figcaption>
           </figure>
           <figure>
             <img src="./assets/figures/public_gis_cases.png" alt="Public GIS cases" />
@@ -313,6 +426,7 @@
         <h3 class="subheading">Main table. Medium and large scale algorithm comparison</h3>
         <p class="table-note">
           Values are means over ten matched seeds. All rows use the same candidate stops, q95 feasibility screening and stop-batch schedule evaluator.
+          The two highlighted columns are the main reading path. RWCT measures priority-weighted completion quality, and IFR measures q95 residual infeasibility. Parentheses show the difference against Proposed within the same scale. Red means the row is better than Proposed, green means worse.
         </p>
         <div class="table-wrap">
           <table class="data-table">

@@ -22,14 +22,14 @@
       "role": "algorithm framework"
     },
     {
-      "page_asset": "assets/figures/medium_process.png",
-      "source": "coding/results/figures/tre2style/drafts/section62_65_suite_20260628_unlocked_preview/Fig8_draft_medium_all_method_screening.png",
-      "role": "100-tower process evidence"
+      "page_asset": "assets/figures/fig4_section62_current.png",
+      "source": "6_24/Manuscript/figures/Fig4_section62_medium_process.pdf",
+      "role": "current manuscript 100-tower process evidence"
     },
     {
-      "page_asset": "assets/figures/large_process.png",
-      "source": "coding/results/figures/tre2style/drafts/section62_65_suite_20260628_unlocked_preview/Fig10_draft_large_all_method_screening.png",
-      "role": "500-tower process evidence"
+      "page_asset": "assets/figures/fig5_section62_current.png",
+      "source": "6_24/Manuscript/figures/Fig5_section62_large_process.pdf",
+      "role": "current manuscript 500-tower process evidence"
     }
   ],
   "tables": [
