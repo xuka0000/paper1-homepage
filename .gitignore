@@ -1,0 +1,5 @@
+.server.pid
+preview_homepage.png
+*.log
+node_modules/
+.DS_Store

@@ -1,0 +1,57 @@
+{
+  "workspace": "paper1",
+  "title": "Uncertainty-aware risk-value vehicle-UAV co-scheduling for transmission-line inspection with probabilistic energy prediction",
+  "source_manuscript": "6_24/Manuscript/tre_submission_current.tex",
+  "source_pdf": "6_24/Manuscript/tre_submission_current.pdf",
+  "created_for": "teacher presentation and public GitHub Pages access",
+  "updated_at": "2026-06-29",
+  "figures": [
+    {
+      "page_asset": "assets/figures/problem_description.png",
+      "source": "6_24/Manuscript/figures/1_Problem_Description_01(1).png",
+      "role": "research object"
+    },
+    {
+      "page_asset": "assets/figures/network_model.png",
+      "source": "6_24/Manuscript/figures/Figure2_01(1)_01.png",
+      "role": "network model"
+    },
+    {
+      "page_asset": "assets/figures/algorithm_framework.png",
+      "source": "6_24/Manuscript/figures/Figure3_algorithm_framework_final_clean.png",
+      "role": "algorithm framework"
+    },
+    {
+      "page_asset": "assets/figures/medium_process.png",
+      "source": "coding/results/figures/tre2style/drafts/section62_65_suite_20260628_unlocked_preview/Fig8_draft_medium_all_method_screening.png",
+      "role": "100-tower process evidence"
+    },
+    {
+      "page_asset": "assets/figures/large_process.png",
+      "source": "coding/results/figures/tre2style/drafts/section62_65_suite_20260628_unlocked_preview/Fig10_draft_large_all_method_screening.png",
+      "role": "500-tower process evidence"
+    }
+  ],
+  "tables": [
+    {
+      "name": "Main algorithm comparison",
+      "source": "6_24/Manuscript/table_algorithm_results.tex",
+      "truth_level": "manuscript table copied into HTML"
+    },
+    {
+      "name": "Ablation",
+      "source": "6_24/Manuscript/table_ablation_results.tex",
+      "truth_level": "manuscript table copied into HTML"
+    },
+    {
+      "name": "Stress",
+      "source": "6_24/Manuscript/table_stress_results.tex",
+      "truth_level": "manuscript table copied into HTML"
+    }
+  ],
+  "boundaries": [
+    "This page is a presentation homepage generated from the current manuscript sources, not a published paper page.",
+    "Public GIS cases use public geometry and weather with proxy risk or value labels.",
+    "AirLab telemetry supports energy-interface calibration and is not field validation for transmission-line inspection sorties."
+  ]
+}
